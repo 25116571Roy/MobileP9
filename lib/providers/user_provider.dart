@@ -16,6 +16,7 @@ class UserProvider extends ChangeNotifier {
   List<User> _users = [];
   bool _isLoading = false;
   String? _errorMessage;
+  String _searchQuery = '';
 
   // Getter
   List<User> get users => _users;
@@ -23,6 +24,12 @@ class UserProvider extends ChangeNotifier {
   String? get errorMessage => _errorMessage;
   bool get hasError => _errorMessage != null;
   bool get isEmpty => _users.isEmpty && !_isLoading && !hasError;
+  String get searchQuery => _searchQuery;
+
+  void setSearchQuery(String query) {
+    _searchQuery = query;
+    notifyListeners();
+  }
 
   /// Memuat daftar user dari API.
   Future<void> fetchUsers() async {
