@@ -97,118 +97,12 @@ class _UserListScreenState extends State<UserListScreen> {
             ),
           ),
           Expanded(
-            child: Builder(
-              builder: (context) {
-                final isLoading = context.select(
-                  (UserProvider p) => p.isLoading,
-                );
-                final hasError = context.select(
-                  (UserProvider p) => p.hasError,
-                );
-                final errorMessage = context.select(
-                  (UserProvider p) => p.errorMessage,
-                );
-                final isEmpty = context.select(
-                  (UserProvider p) => p.isEmpty,
-                );
-                final users = context.select(
-                  (UserProvider p) => p.users,
-                );
-                final searchQuery = context.select(
-                  (UserProvider p) => p.searchQuery,
-                );
-
-                // Loading state
-                if (isLoading) {
-                  return const Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        CircularProgressIndicator(),
-                        SizedBox(height: 16),
-                        Text('Memuat data...'),
-                      ],
-                    ),
-                  );
-                }
-
-                // Error state
-                if (hasError) {
-                  return Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24.0),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const Icon(
-                            Icons.error_outline,
-                            size: 64,
-                            color: Colors.red,
-                          ),
-                          const SizedBox(height: 16),
-                          const Text(
-                            'Terjadi Kesalahan',
-                            style: TextStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            errorMessage ?? '',
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(color: Colors.grey),
-                          ),
-                          const SizedBox(height: 24),
-                          ElevatedButton.icon(
-                            onPressed: () {
-                              context.read<UserProvider>().fetchUsers();
-                            },
-                            icon: const Icon(Icons.refresh),
-                            label: const Text('Coba Lagi'),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                }
-
-                // Empty state
-                if (isEmpty) {
-                  return const Center(
-                    child: Text('Tidak ada data pengguna'),
-                  );
-                }
-
-                final query = searchQuery.toLowerCase();
-                final filteredUsers = users.where((user) {
-                  return user.name.toLowerCase().contains(query) ||
-                      user.email.toLowerCase().contains(query);
-                }).toList();
-
-                if (filteredUsers.isEmpty) {
-                  return Center(
-                    child: Text('Pengguna "$searchQuery" tidak ditemukan'),
-                  );
-                }
-
-                // Success state
-                return RefreshIndicator(
-                  onRefresh: () async {
-                    await context.read<UserProvider>().refresh();
-                  },
-                  child: ListView.builder(
-                    itemCount: filteredUsers.length,
-                    itemBuilder: (context, index) {
-                      final user = filteredUsers[index];
-                      return UserCard(
-                        user: user,
-                        onTap: () => _showUserDetail(user),
-                      );
-                    },
-                  ),
-                );
-              },
+            child: Stack(
+              children: [
+                _UserListBody(onShowDetail: _showUserDetail),
+                const _UserLoadingOverlay(),
+                const _UserErrorView(),
+              ],
             ),
           ),
         ],
@@ -248,6 +142,140 @@ class _UserListScreenState extends State<UserListScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _UserLoadingOverlay extends StatelessWidget {
+  const _UserLoadingOverlay();
+
+  @override
+  Widget build(BuildContext context) {
+    final isLoading = context.select((UserProvider p) => p.isLoading);
+
+    // Loading state
+    if (!isLoading) {
+      return const SizedBox.shrink();
+    }
+
+    return ColoredBox(
+      color: Theme.of(context).scaffoldBackgroundColor,
+      child: const Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            CircularProgressIndicator(),
+            SizedBox(height: 16),
+            Text('Memuat data...'),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _UserErrorView extends StatelessWidget {
+  const _UserErrorView();
+
+  @override
+  Widget build(BuildContext context) {
+    final hasError = context.select((UserProvider p) => p.hasError);
+
+    // Error state
+    if (!hasError) {
+      return const SizedBox.shrink();
+    }
+
+    final errorMessage = context.select((UserProvider p) => p.errorMessage);
+
+    return ColoredBox(
+      color: Theme.of(context).scaffoldBackgroundColor,
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24.0),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(
+                Icons.error_outline,
+                size: 64,
+                color: Colors.red,
+              ),
+              const SizedBox(height: 16),
+              const Text(
+                'Terjadi Kesalahan',
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                errorMessage ?? '',
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Colors.grey),
+              ),
+              const SizedBox(height: 24),
+              ElevatedButton.icon(
+                onPressed: () {
+                  context.read<UserProvider>().fetchUsers();
+                },
+                icon: const Icon(Icons.refresh),
+                label: const Text('Coba Lagi'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _UserListBody extends StatelessWidget {
+  final ValueChanged<User> onShowDetail;
+
+  const _UserListBody({required this.onShowDetail});
+
+  @override
+  Widget build(BuildContext context) {
+    final users = context.select((UserProvider p) => p.users);
+    final searchQuery = context.select((UserProvider p) => p.searchQuery);
+    final isEmpty = context.select((UserProvider p) => p.isEmpty);
+
+    // Empty state
+    if (isEmpty) {
+      return const Center(
+        child: Text('Tidak ada data pengguna'),
+      );
+    }
+
+    final query = searchQuery.toLowerCase();
+    final filteredUsers = users.where((user) {
+      return user.name.toLowerCase().contains(query) ||
+          user.email.toLowerCase().contains(query);
+    }).toList();
+
+    if (filteredUsers.isEmpty) {
+      return Center(
+        child: Text('Pengguna "$searchQuery" tidak ditemukan'),
+      );
+    }
+
+    // Success state
+    return RefreshIndicator(
+      onRefresh: () async {
+        await context.read<UserProvider>().refresh();
+      },
+      child: ListView.builder(
+        itemCount: filteredUsers.length,
+        itemBuilder: (context, index) {
+          final user = filteredUsers[index];
+          return UserCard(
+            user: user,
+            onTap: () => onShowDetail(user),
+          );
+        },
       ),
     );
   }
