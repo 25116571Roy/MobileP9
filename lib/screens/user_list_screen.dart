@@ -97,6 +97,32 @@ class _UserListScreenState extends State<UserListScreen> {
               ),
             ),
           ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Builder(
+                  builder: (context) {
+                    final isDataLoaded = context.select(
+                      (UserProvider p) => p.isDataLoaded,
+                    );
+                    return Text(
+                      isDataLoaded ? 'Status: Cached' : 'Status: Belum dimuat',
+                      style: const TextStyle(fontSize: 12, color: Colors.grey),
+                    );
+                  },
+                ),
+                OutlinedButton.icon(
+                  onPressed: () {
+                    context.read<UserProvider>().fetchUsers(forceRefresh: true);
+                  },
+                  icon: const Icon(Icons.sync, size: 18),
+                  label: const Text('Force Refresh'),
+                ),
+              ],
+            ),
+          ),
           Expanded(
             child: Stack(
               children: [
